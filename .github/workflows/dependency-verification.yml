@@ -25,11 +25,10 @@ jobs:
       run:
         working-directory: ruby
     steps:
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@d4a3fdd4a4b5c3c6f7a9e2d4b8c0f1a2e3d4c5b6 # v1.2.2
-        with:
-          ruby-version: "3.3"
-          bundler-cache: true
+      - name: Install Ruby dependencies
+        run: |
+          gem install bundler --no-document
+          bundle install
       - name: Audit Ruby dependencies
         run: |
           gem install bundler-audit --no-document
