@@ -89,7 +89,8 @@ jobs:
             association.head?.sha !== run.head_sha ||
             association.head?.ref !== run.head_branch ||
             association.base?.ref !== "main" ||
-            association.base?.repo?.full_name !== repo
+            association.base?.repo?.id !== run.repository?.id ||
+            association.head?.repo?.id !== run.head_repository?.id
           ) {
             stop("Ignoring a PR whose metadata does not match the signal run.");
           }
