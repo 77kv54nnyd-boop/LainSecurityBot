@@ -35,8 +35,11 @@ jobs:
           persist-credentials: false
       - name: Install Ruby dependencies and audit
         run: |
-          gem install bundler --user-install --no-document
-          export PATH="$(ruby -e 'print Gem.user_dir')/bin:$PATH"
-          bundle install
-          gem install bundler-audit --user-install --no-document
+          export GEM_HOME="$(ruby -e 'print Gem.user_dir')"
+          export GEM_PATH="$GEM_HOME:$(ruby -e 'print Gem.default_dir')"
+          export PATH="$GEM_HOME/bin:$PATH"
+          gem install bundler -v 2.7.2 --no-document
+          gem install bundler-audit --no-document
+          bundle _2.7.2_ config set --local path vendor/bundle
+          bundle _2.7.2_ install --jobs 4 --retry 3
           bundle-audit check --update
