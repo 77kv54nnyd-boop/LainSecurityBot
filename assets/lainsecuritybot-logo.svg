@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" role="img" aria-labelledby="title desc">
+  <title id="title">LainSecurityBot</title>
+  <desc id="desc">A friendly robot protected by a blue shield with an orange verification check.</desc>
+  <defs>
+    <linearGradient id="shield" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#102b50"/>
+      <stop offset="1" stop-color="#06152e"/>
+    </linearGradient>
+  </defs>
+  <path d="M96 10 169 39v49c0 43-27 75-73 94C50 163 23 131 23 88V39z" fill="url(#shield)" stroke="#12bde9" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M96 22 157 46v42c0 34-20 61-61 80-41-19-61-46-61-80V46z" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="2"/>
+  <path d="M96 29v15" stroke="#f59e0b" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="96" cy="24" r="10" fill="#f59e0b" stroke="#102b50" stroke-width="4"/>
+  <rect x="51" y="52" width="90" height="75" rx="25" fill="#f4f7fb" stroke="#071a35" stroke-width="6"/>
+  <rect x="61" y="63" width="70" height="52" rx="17" fill="#071a35"/>
+  <path d="M78 85v2m36-2v2" stroke="#12c9f3" stroke-width="9" stroke-linecap="round"/>
+  <path d="M82 101q14 12 28 0" fill="none" stroke="#12c9f3" stroke-width="5" stroke-linecap="round"/>
+  <path d="M42 83h10m88 0h10" stroke="#12bde9" stroke-width="8" stroke-linecap="round"/>
+  <circle cx="96" cy="143" r="25" fill="#f59e0b" stroke="#071a35" stroke-width="6"/>
+  <path d="m84 143 8 8 17-19" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
