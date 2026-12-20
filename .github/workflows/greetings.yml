@@ -16,6 +16,6 @@ jobs:
       # No checkout: this workflow only uses trusted base-branch code and PR metadata.
       - uses: actions/first-interaction@1c4688942c71f71d4f5502a26ea67c331730fa4d # v3
         with:
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-          issue-message: "Welcome! Thanks for opening your first issue."
-          pr-message: "Welcome! Thanks for opening your first pull request."
+          repo_token: ${{ secrets.GITHUB_TOKEN }}
+          issue_message: "Welcome! Thanks for opening your first issue."
+          pr_message: "Welcome! Thanks for opening your first pull request."
