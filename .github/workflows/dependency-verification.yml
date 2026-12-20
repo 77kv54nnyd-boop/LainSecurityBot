@@ -20,6 +20,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Audit npm dependencies for known vulnerabilities
+        run: npm audit --audit-level=low
       - name: Install dependencies from lockfile
         run: npm ci
 
@@ -39,7 +41,7 @@ jobs:
           export GEM_PATH="$GEM_HOME:$(ruby -e 'print Gem.default_dir')"
           export PATH="$GEM_HOME/bin:$PATH"
           gem install bundler -v 2.7.2 --no-document
-          gem install bundler-audit --no-document
+          gem install bundler-audit -v 0.9.3 --no-document
           bundle _2.7.2_ config set --local path vendor/bundle
           bundle _2.7.2_ install --jobs 4 --retry 3
           bundle-audit check --update
