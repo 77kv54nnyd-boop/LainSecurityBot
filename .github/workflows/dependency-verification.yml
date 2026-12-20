@@ -1,0 +1,36 @@
+name: Dependency verification
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  npm-ci:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: javascript
+    steps:
+      - name: Install dependencies from lockfile
+        run: npm ci
+
+  ruby-audit:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ruby
+    steps:
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@d4a3fdd4a4b5c3c6f7a9e2d4b8c0f1a2e3d4c5b6 # v1.2.2
+        with:
+          ruby-version: "3.3"
+          bundler-cache: true
+      - name: Audit Ruby dependencies
+        run: |
+          gem install bundler-audit --no-document
+          bundle-audit check --update
