@@ -1,23 +1,166 @@
 name: Greetings
 
 on:
-  pull_request:
+  workflow_run:
+    workflows:
+      - Greeting signal
     types:
-      - opened
-  issues:
-    types:
-      - opened
+      - completed
 
-permissions:
-  issues: write
-  pull-requests: write
+permissions: {}
 
 jobs:
   greeting:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.path == '.github/workflows/greeting-signal.yml'
+    permissions:
+      pull-requests: write
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/first-interaction@v3
-      with:
-        repo_token: ${{ secrets.GITHUB_TOKEN }}
-        issue_message: 'Message that will be displayed on users'' first issue'
-        pr_message: 'Message that will be displayed on users'' first pr'
+      # This workflow runs from the default branch. It never checks out or
+      # downloads code or artifacts from the untrusted pull request workflow.
+      - name: Validate the triggering PR and post a first-PR greeting
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKFLOW_RUN_JSON: ${{ toJson(github.event.workflow_run) }}
+        run: |
+          node <<'NODE'
+          const repo = process.env.GITHUB_REPOSITORY;
+          const token = process.env.GH_TOKEN;
+          const run = JSON.parse(process.env.WORKFLOW_RUN_JSON);
+
+          const stop = (message) => {
+            console.log(message);
+            process.exit(0);
+          };
+
+          if (
+            !repo ||
+            !token ||
+            run.event !== "pull_request" ||
+            run.conclusion !== "success" ||
+            run.path !== ".github/workflows/greeting-signal.yml" ||
+            run.repository?.full_name !== repo
+          ) {
+            stop("Ignoring a workflow run that is not the expected PR signal.");
+          }
+
+          if (!Array.isArray(run.pull_requests) || run.pull_requests.length !== 1) {
+            stop("Ignoring a run without exactly one associated pull request.");
+          }
+
+          const association = run.pull_requests[0];
+          const number = association.number;
+          if (!Number.isSafeInteger(number) || number < 1) {
+            stop("Ignoring an invalid pull request number.");
+          }
+
+          async function api(path, options = {}) {
+            const response = await fetch(`https://api.github.com${path}`, {
+              ...options,
+              headers: {
+                Accept: "application/vnd.github+json",
+                Authorization: `Bearer ${token}`,
+                "X-GitHub-Api-Version": "2022-11-28",
+                ...(options.headers || {})
+              }
+            });
+            if (!response.ok) {
+              throw new Error(`GitHub API request failed (${response.status}): ${path}`);
+            }
+            return response.status === 204 ? null : response.json();
+          }
+
+          const encodedRepo = repo.split("/").map(encodeURIComponent).join("/");
+          const pr = await api(`/repos/${encodedRepo}/pulls/${number}`);
+
+          // Bind the signal run to this exact PR, commit, source repository,
+          // and target branch. Fail closed if any association is ambiguous.
+          if (
+            pr.state !== "open" ||
+            pr.base?.ref !== "main" ||
+            pr.base?.repo?.full_name !== repo ||
+            pr.head?.sha !== run.head_sha ||
+            pr.head?.ref !== run.head_branch ||
+            !run.head_repository?.full_name ||
+            pr.head?.repo?.full_name !== run.head_repository.full_name ||
+            association.head?.sha !== run.head_sha ||
+            association.head?.ref !== run.head_branch ||
+            association.base?.ref !== "main" ||
+            association.base?.repo?.id !== run.repository?.id ||
+            association.head?.repo?.id !== run.head_repository?.id
+          ) {
+            stop("Ignoring a PR whose metadata does not match the signal run.");
+          }
+
+          const login = pr.user?.login;
+          if (!login) stop("Ignoring a PR without an author.");
+
+          // Preserve first-interaction behavior for pull requests. The list
+          // endpoint includes all states; paginate fully before deciding.
+          let foundCurrent = false;
+          let hasEarlierPr = false;
+          let listingComplete = false;
+
+          for (let page = 1; page <= 100; page++) {
+            const items = await api(
+              `/repos/${encodedRepo}/pulls?state=all&sort=created&direction=desc&per_page=100&page=${page}`
+            );
+            if (!Array.isArray(items)) {
+              throw new Error("Unexpected pull request list response.");
+            }
+            for (const item of items) {
+              if (item.number === number) foundCurrent = true;
+              if (item.number !== number && item.user?.login === login) {
+                hasEarlierPr = true;
+                break;
+              }
+            }
+            if (hasEarlierPr) break;
+            if (items.length < 100) {
+              listingComplete = true;
+              break;
+            }
+          }
+
+          if (hasEarlierPr) stop("Author has opened an earlier pull request; no first-PR greeting.");
+          if (!foundCurrent || !listingComplete) {
+            stop("Could not verify the author's complete pull-request history; failing closed.");
+          }
+
+          // Avoid duplicate greetings if GitHub retries or a workflow is rerun.
+          let commentsComplete = false;
+          for (let page = 1; page <= 100; page++) {
+            const comments = await api(
+              `/repos/${encodedRepo}/issues/${number}/comments?per_page=100&page=${page}`
+            );
+            if (!Array.isArray(comments)) {
+              throw new Error("Unexpected pull request comments response.");
+            }
+            if (comments.some(comment =>
+              typeof comment.body === "string" &&
+              comment.body.includes("<!-- lainsecuritybot-first-pr-greeting -->")
+            )) {
+              stop("The first-PR greeting is already present.");
+            }
+            if (comments.length < 100) {
+              commentsComplete = true;
+              break;
+            }
+          }
+
+          if (!commentsComplete) {
+            stop("Could not verify the complete comment history; failing closed.");
+          }
+
+          await api(`/repos/${encodedRepo}/issues/${number}/comments`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              body: "Welcome! Thanks for opening your first pull request.\n\n<!-- lainsecuritybot-first-pr-greeting -->"
+            })
+          });
+          console.log(`Posted the first-PR greeting on #${number}.`);
+          NODE
