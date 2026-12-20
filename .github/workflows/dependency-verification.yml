@@ -33,11 +33,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install Ruby dependencies
+      - name: Install Ruby dependencies and audit
         run: |
-          gem install bundler --no-document
+          gem install bundler --user-install --no-document
+          export PATH="$(ruby -e 'print Gem.user_dir')/bin:$PATH"
           bundle install
-      - name: Audit Ruby dependencies
-        run: |
-          gem install bundler-audit --no-document
+          gem install bundler-audit --user-install --no-document
           bundle-audit check --update
